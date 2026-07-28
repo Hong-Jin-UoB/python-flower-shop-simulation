@@ -1,44 +1,73 @@
 # Flower Shop Business Simulator
 
-A command-line business simulation of a flower shop. Each month, you decide how many florists to employ and how many bouquets to sell. The program checks whether the shop has enough flowers and working hours, then updates its stock and cash balance.
+A tested, object-oriented Python simulation of monthly flower-shop operations. It connects staffing, production capacity, inventory and cash flow in one command-line workflow, with a specialist-first allocation rule for assigning bouquet work.
 
-The code separates the monthly workflow from employee behaviour, bouquet data, and configuration values.
+The project turns a set of business rules into small domain classes and predictable state changes. An order is accepted only when demand, stock and labour constraints can all be met. The simulation then updates revenue, operating costs, depreciation, supplier purchases and insolvency status in sequence.
 
-## What the simulation covers
+## Engineering highlights
 
-- Hiring and removing florists within a fixed staffing limit
-- Bouquet specialties that reduce preparation time
-- Sales limits based on demand, stock, and available labour
-- Revenue, wages, rent, greenhouse costs, and cash balance
-- Stock depreciation and supplier selection
-- Insolvency detection
+### Constraint-aware order processing
 
-## How a month runs
+Every sales plan is checked against three limits before stock is deducted:
+
+- maximum demand for each bouquet;
+- the flowers required by each recipe;
+- the preparation time available across the current workforce.
+
+This keeps the operational and financial state consistent when a proposed order is not feasible.
+
+### Specialist-first labour allocation
+
+Florists can specialise in one bouquet and prepare it in half the standard time. The allocation routine uses a greedy specialist-first strategy: qualified florists are assigned before general staff, while each employee's remaining minutes are tracked throughout the order.
+
+This converts the staffing rule into an explicit scheduling decision rather than applying a single shop-wide capacity estimate.
+
+### Monthly business state
+
+Each month links operational choices to their financial consequences. The shop records sales income, deducts wages, greenhouse costs and rent, applies stock depreciation, replenishes inventory from a selected supplier and checks for insolvency after each major outgoing.
+
+### Small, focused object model
+
+The implementation separates the main responsibilities across:
+
+- `FlowerShop`, which coordinates the monthly workflow and business state;
+- `Florist`, which owns employee and specialty behaviour;
+- `Bouquet`, which represents product recipes, preparation times, prices and demand;
+- `config.py`, which keeps business parameters outside the workflow code.
+
+Each simulation starts with its own inventory copy, so repeated scenarios do not share mutable stock.
+
+### Input handling and tests
+
+The command-line interface rejects invalid ranges, non-integer values, empty names and duplicate staff names without ending the simulation. Eleven `unittest` cases check input handling, specialty timing, resource validation, inventory changes, operating costs, display output and insolvency behaviour.
+
+## Monthly workflow
 
 Each simulated month follows the same sequence:
 
 1. Review the current cash balance and staffing level.
 2. Hire or remove florists.
 3. Enter the intended sales quantity for each bouquet.
-4. Validate the order against demand, inventory, and available labour.
-5. Calculate income and operating costs.
-6. Depreciate remaining stock and choose suppliers for restocking.
+4. Validate the order against demand, inventory and available labour.
+5. Add sales income and deduct operating costs.
+6. Apply stock depreciation and select suppliers for restocking.
+7. Continue to the next month or stop if the shop becomes insolvent.
 
-## Files
+## Project structure
 
 | File | Purpose |
 |---|---|
 | `main.py` | Starts the command-line simulation. |
-| `flowershop.py` | Coordinates monthly operations, finance, staffing, and inventory. |
+| `flowershop.py` | Coordinates monthly operations, finance, staffing and inventory. |
 | `florist.py` | Models employees and bouquet specialties. |
 | `bouquet.py` | Defines the bouquet data model. |
-| `config.py` | Stores simulation settings, products, and supplier prices. |
-| `tests/test_flower_shop.py` | Tests core business and validation logic. |
+| `config.py` | Stores simulation settings, products and supplier prices. |
+| `tests/test_flower_shop.py` | Tests the main business rules and validation paths. |
 
 ## Requirements
 
 - Python 3.12.10 was used for testing.
-- The program only uses the Python standard library.
+- The project uses only the Python standard library.
 
 ## Run the simulation
 
@@ -48,7 +77,7 @@ From the project directory, run:
 python main.py
 ```
 
-The program asks for the simulation length, then prompts for each decision in turn.
+The program asks for the simulation length and then prompts for each monthly decision.
 
 Example output:
 
@@ -65,17 +94,8 @@ Current number of florists: 0
 
 ## Run the tests
 
-The tests use Python's `unittest` module:
+The test suite uses Python's built-in `unittest` module:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
-
-They cover input validation, staff specialties, resource checks, stock updates, operating costs, and insolvency.
-
-## Implementation notes
-
-- `config.py` keeps the simulation values separate from the monthly workflow.
-- A new shop receives its own copy of the starting inventory.
-- Labour is assigned with a specialist-first strategy, so reduced preparation times are used before general assignments.
-- Each run creates a fresh shop state, which makes scenarios easy to repeat and compare.
